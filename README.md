@@ -13,6 +13,10 @@ npm run build   # static site in dist/
 `npm run dev` and `npm run build` first download the sound bank (8.4 MB)
 into `public/soundbanks/` if it isn't there yet. It is not kept in git.
 
+CI (`.github/workflows/ci.yml`) runs the tests and the build on every pull
+request and push to `main`. Pushes to `main` also publish `dist/` to GitHub
+Pages once the repository's Pages source is set to "GitHub Actions".
+
 Pick an instrument, then press and hold a note or chord to hear it. The
 choice is remembered between visits.
 
