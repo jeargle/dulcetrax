@@ -1,0 +1,135 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf7;
+  --fg: #1f1d1a;
+  --muted: #6b665e;
+  --button: #ffffff;
+  --border: #d8d3ca;
+  --accent: #b5532c;
+  --accent-fg: #ffffff;
+  --held: #f3dfd3;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18;
+    --fg: #eeebe5;
+    --muted: #a39d93;
+    --button: #2a2825;
+    --border: #45413b;
+    --accent: #e07a4f;
+    --accent-fg: #1b1a18;
+    --held: #4a3428;
+  }
+}
+
+body {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 2rem 0 0.75rem;
+}
+
+#status {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  min-height: 1.5em;
+}
+
+.hint {
+  margin: -0.25rem 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--button);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.instrument-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.instrument[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.keys,
+.chords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.key {
+  min-width: 3rem;
+  padding: 1.25rem 0.25rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.key--black {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+
+.chord {
+  min-width: 4rem;
+  font-weight: 600;
+}
+
+button.is-held {
+  background: var(--held);
+  color: var(--fg);
+}
+
+@media (max-width: 36rem) {
+  .instrument-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+footer {
+  margin-top: 3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+footer a {
+  color: inherit;
+}

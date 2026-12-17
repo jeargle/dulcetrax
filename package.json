@@ -1,0 +1,30 @@
+{
+  "name": "dulcetrax",
+  "description": "playground of mellifluousness",
+  "scripts": {
+    "fetch-soundbank": "node scripts/fetch-soundbank.mjs",
+    "predev": "npm run fetch-soundbank",
+    "dev": "vite",
+    "prebuild": "npm run fetch-soundbank",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeargle/dulcetrax.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jeargle/dulcetrax/issues"
+  },
+  "homepage": "https://github.com/jeargle/dulcetrax#readme",
+  "dependencies": {
+    "spessasynth_lib": "^4.4.13"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}

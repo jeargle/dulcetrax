@@ -1,0 +1,4 @@
+node_modules/
+dist/
+public/soundbanks/*.sf3
+public/soundbanks/*.part
