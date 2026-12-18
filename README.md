@@ -25,12 +25,23 @@ button for each major (I-VII) and minor (i-vii) triad: press and hold one to
 hear it. The instrument, the open panels, the key and the register are
 remembered between visits.
 
+You can also play from the computer keyboard, laid out like Ableton Live's
+Computer MIDI Keyboard. The home row `A`–`'` plays the white keys from C and
+the row above (`W E T Y U O P`) the black keys; `Z`/`X` move the octave down
+and up, and `C`/`V` step the velocity down and up. For the triad panel, `1`–`7`
+play the major chords I–VII in the current key and `Shift`+`1`–`7` the minor
+chords i–vii; `Shift` plus a note key picks the key (`Shift`+`G` is G). Notes
+and chords sound while their key is held, and changing the key or octave
+while a chord is held moves it at once. Keys are matched by position, so the
+layout is the same on non-QWERTY keyboards.
+
 ## Code map
 
 - `src/synth.js`: the sound engine, a small wrapper around
   [spessasynth_lib](https://github.com/spessasus/spessasynth_lib). GUIs call
   `noteOn`/`noteOff`, `chordOn`/`chordOff` and `setProgram` with MIDI numbers.
 - `src/instruments.js`: the instrument list (General MIDI programs).
+- `src/keyboard.js`: the computer-keyboard controls (#3).
 - `src/theory.js`: keys, roman-numeral triads and registers, as pure
   functions that return MIDI note numbers.
 - `src/ui/`: GUI pieces. `panels.js` is the toggleable panel system: add a

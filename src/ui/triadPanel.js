@@ -1,7 +1,10 @@
 // Panel for issue #2: major and minor triads by roman numeral, in a chosen
-// key and register. Hold a chord button to sound the chord.
+// key and register. Hold a chord button (or its key, see keyboard.js) to sound
+// the chord. Changing the key or register while a chord is held moves the
+// held chord to the new key or register straight away.
 
 import { holdable } from "./hold.js";
+import { DEFAULT_VELOCITY } from "../synth.js";
 import {
   KEYS,
   ROMAN_CHORDS,
@@ -19,10 +22,23 @@ import {
  * @param {import("../synth.js").Synth} options.synth
  * @param {object} options.key          Initial key, from KEYS.
  * @param {number} options.register     Initial register (0 = middle C).
+ * @param {() => number} [options.getVelocity]  Velocity for new chords.
  * @param {(state: {key: object, register: number}) => void} [options.onChange]
+ * @returns {{
+ *   pressChord: (chord: object) => () => void,
+ *   setKey: (key: object) => void,
+ *   setRegister: (register: number) => void,
+ *   readonly key: object,
+ *   readonly register: number,
+ * }}
  */
-export function createTriadPanel(body, { synth, key, register, onChange }) {
+export function createTriadPanel(
+  body,
+  { synth, key, register, getVelocity = () => DEFAULT_VELOCITY, onChange },
+) {
   const state = { key, register: clampRegister(register) };
+  // Every chord being held, by pointer or key: { chord, button, notes }.
+  const holds = new Set();
 
   // Key selector.
   const keyRow = row("Key");
@@ -33,10 +49,7 @@ export function createTriadPanel(body, { synth, key, register, onChange }) {
     button.className = "key-choice";
     button.textContent = k.label;
     button.dataset.key = k.id;
-    button.addEventListener("click", () => {
-      state.key = k;
-      render();
-    });
+    button.addEventListener("click", () => setKey(k));
     keyButtons.set(k.id, button);
     keyRow.controls.append(button);
   }
@@ -63,6 +76,7 @@ export function createTriadPanel(body, { synth, key, register, onChange }) {
   // Chord buttons: one row of major, one of minor.
   const chordRows = { major: row("Major"), minor: row("Minor") };
   const chordButtons = [];
+  const buttonFor = new Map();
   for (const chord of ROMAN_CHORDS) {
     const button = document.createElement("button");
     button.type = "button";
@@ -73,26 +87,63 @@ export function createTriadPanel(body, { synth, key, register, onChange }) {
     numeral.textContent = chord.numeral;
     const name = document.createElement("span");
     name.className = "triad-name";
-    button.append(numeral, name);
+    const shortcut = document.createElement("kbd");
+    shortcut.className = "triad-key";
+    shortcut.textContent = `${chord.quality === "minor" ? "⇧" : ""}${chord.degree + 1}`;
+    button.append(numeral, name, shortcut);
 
-    // Remember the notes pressed, so a key or register change while the
-    // button is held still releases what is sounding.
-    let sounding = [];
+    let release = () => {};
     holdable(button, {
       press: () => {
-        sounding = chordNotes(chord, state.key, state.register);
-        synth.chordOn(sounding);
+        release = pressChord(chord);
       },
-      release: () => synth.chordOff(sounding),
+      release: () => release(),
     });
-    chordButtons.push({ chord, button, name });
+    chordButtons.push({ chord, button, name, shortcut });
+    buttonFor.set(chord, button);
     chordRows[chord.quality].controls.append(button);
   }
 
   body.append(keyRow.element, registerRow.element, chordRows.major.element, chordRows.minor.element);
 
+  /** Start a chord. Returns the function that releases it. */
+  function pressChord(chord) {
+    const hold = { chord, button: buttonFor.get(chord), notes: chordNotes(chord, state.key, state.register) };
+    holds.add(hold);
+    hold.button.classList.add("is-held");
+    synth.chordOn(hold.notes, getVelocity());
+    return () => {
+      if (!holds.delete(hold)) return;
+      synth.chordOff(hold.notes);
+      // The button may also be held some other way (pointer and key at once).
+      const stillHeld = [...holds].some((other) => other.button === hold.button);
+      hold.button.classList.toggle("is-held", stillHeld);
+    };
+  }
+
+  /** Move every held chord to the current key and register. */
+  function retune() {
+    for (const hold of holds) {
+      const notes = chordNotes(hold.chord, state.key, state.register);
+      // Notes the old and new chord share keep ringing.
+      synth.chordOn(notes.filter((note) => !hold.notes.includes(note)), getVelocity());
+      synth.chordOff(hold.notes.filter((note) => !notes.includes(note)));
+      hold.notes = notes;
+    }
+  }
+
+  function setKey(value) {
+    if (value === state.key) return;
+    state.key = value;
+    retune();
+    render();
+  }
+
   function setRegister(value) {
-    state.register = clampRegister(value);
+    const clamped = clampRegister(value);
+    if (clamped === state.register) return;
+    state.register = clamped;
+    retune();
     render();
   }
 
@@ -105,14 +156,27 @@ export function createTriadPanel(body, { synth, key, register, onChange }) {
     registerLabel.title = `Chords start from the tonic in octave ${octave} (middle C is C4)`;
     down.disabled = state.register <= REGISTER_MIN;
     up.disabled = state.register >= REGISTER_MAX;
-    for (const { chord, button, name } of chordButtons) {
+    for (const { chord, button, name, shortcut } of chordButtons) {
       name.textContent = chordName(chord, state.key);
       button.setAttribute("aria-label", `${chord.numeral}, ${name.textContent}`);
+      button.setAttribute("aria-keyshortcuts", shortcut.textContent.replace("⇧", "Shift+"));
     }
     onChange?.({ key: state.key, register: state.register });
   }
 
   render();
+
+  return {
+    pressChord,
+    setKey,
+    setRegister,
+    get key() {
+      return state.key;
+    },
+    get register() {
+      return state.register;
+    },
+  };
 }
 
 function row(label) {

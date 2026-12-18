@@ -100,6 +100,24 @@ describe("Synth", () => {
     expect(f.calls.filter(([type]) => type === "noteOff")).toEqual([["noteOff", 0, 60]]);
   });
 
+  it("keeps a shared note sounding until every holder releases it", async () => {
+    await f.synth.load();
+    f.calls.length = 0;
+    f.synth.chordOn([60, 64, 67]); // C major
+    f.synth.chordOn([57, 60, 64]); // A minor shares C and E
+    f.synth.chordOff([60, 64, 67]);
+    expect(f.calls.filter(([type]) => type === "noteOff")).toEqual([
+      // Striking C and E again for the second chord.
+      ["noteOff", 0, 60],
+      ["noteOff", 0, 64],
+      // Releasing C major stops only G.
+      ["noteOff", 0, 67],
+    ]);
+    expect([...f.synth.sounding.keys()].sort()).toEqual([57, 60, 64]);
+    f.synth.chordOff([57, 60, 64]);
+    expect(f.synth.sounding.size).toBe(0);
+  });
+
   it("releases everything with allNotesOff", async () => {
     await f.synth.load();
     f.synth.chordOn([60, 64, 67]);
