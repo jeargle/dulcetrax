@@ -2,7 +2,9 @@
 //
 // The GUI talks to this class only, in MIDI note numbers (60 = middle C).
 // It loads the sound bank, keeps the selected instrument, and remembers which
-// notes are sounding so they can all be released.
+// notes are sounding so they can all be released. A note can be held by more
+// than one thing at once (a chord and a single key, or two chords that share
+// a note); it keeps sounding until every one of them has released it.
 
 import { WorkletSynthesizer } from "spessasynth_lib";
 
@@ -34,7 +36,8 @@ export class Synth {
     this.context = null;
     this.synthesizer = null;
     this.program = 0;
-    this.sounding = new Set();
+    /** MIDI note -> how many holders are holding it. */
+    this.sounding = new Map();
     this.loading = null;
   }
 
@@ -101,18 +104,31 @@ export class Synth {
     this.synthesizer?.programChange(CHANNEL, program);
   }
 
-  /** Start a note. Returns false if the sound bank has not loaded yet. */
+  /**
+   * Start a note, or strike it again if it is already sounding. Returns false
+   * if the sound bank has not loaded yet.
+   */
   noteOn(note, velocity = DEFAULT_VELOCITY) {
     if (!this.synthesizer) return false;
-    if (this.sounding.has(note)) this.synthesizer.noteOff(CHANNEL, note);
+    const holders = this.sounding.get(note) ?? 0;
+    if (holders > 0) this.synthesizer.noteOff(CHANNEL, note);
     this.synthesizer.noteOn(CHANNEL, note, velocity);
-    this.sounding.add(note);
+    this.sounding.set(note, holders + 1);
     return true;
   }
 
-  /** Release a note. Releasing a note that is not sounding does nothing. */
+  /**
+   * Release one hold on a note. The note stops once nothing holds it.
+   * Releasing a note that is not sounding does nothing.
+   */
   noteOff(note) {
-    if (!this.synthesizer || !this.sounding.delete(note)) return;
+    const holders = this.sounding.get(note);
+    if (!this.synthesizer || !holders) return;
+    if (holders > 1) {
+      this.sounding.set(note, holders - 1);
+      return;
+    }
+    this.sounding.delete(note);
     this.synthesizer.noteOff(CHANNEL, note);
   }
 
@@ -128,6 +144,8 @@ export class Synth {
 
   /** Release everything that is sounding. */
   allNotesOff() {
-    for (const note of [...this.sounding]) this.noteOff(note);
+    if (!this.synthesizer) return;
+    for (const note of this.sounding.keys()) this.synthesizer.noteOff(CHANNEL, note);
+    this.sounding.clear();
   }
 }
