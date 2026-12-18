@@ -6,24 +6,27 @@
     <title>dulcetrax</title>
   </head>
   <body>
-    <header>
-      <h1>dulcetrax</h1>
-      <p id="status" role="status" aria-live="polite"></p>
+    <header class="site-header">
+      <div>
+        <h1>dulcetrax</h1>
+        <p id="status" role="status" aria-live="polite"></p>
+      </div>
+      <nav class="panel-toolbar" aria-label="Panels">
+        <span class="panel-toolbar-label">Panels</span>
+        <div id="panel-toggles" class="panel-toggles"></div>
+      </nav>
     </header>
 
-    <main>
-      <section aria-labelledby="instruments-heading">
+    <div class="layout">
+      <aside class="instrument-panel" aria-labelledby="instruments-heading">
         <h2 id="instruments-heading">Instrument</h2>
         <div id="instruments" class="instrument-grid"></div>
-      </section>
+      </aside>
 
-      <section aria-labelledby="try-heading">
-        <h2 id="try-heading">Try it</h2>
-        <p class="hint">Press and hold a note or chord.</p>
-        <div id="notes" class="keys"></div>
-        <div id="chords" class="chords"></div>
-      </section>
-    </main>
+      <main id="panels" class="panels">
+        <p class="panels-empty">Turn on a panel above to start playing.</p>
+      </main>
+    </div>
 
     <footer>
       Sounds: <a href="https://www.schristiancollins.com/generaluser">GeneralUser GS</a>

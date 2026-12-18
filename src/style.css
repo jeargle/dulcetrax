@@ -27,7 +27,7 @@
 }
 
 body {
-  max-width: 52rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 1.5rem;
 }
@@ -75,10 +75,168 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.panel-toolbar-label,
+.panel-row-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.panel-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.panel-toggle {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.panel-toggle[aria-pressed="true"],
+.key-choice[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* The instrument picker is always available, beside whatever panels are on. */
+.instrument-panel {
+  position: sticky;
+  top: 1rem;
+}
+
 .instrument-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+}
+
+.instrument {
+  text-align: left;
+  padding: 0.45rem 0.75rem;
+}
+
+.panels {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.panels-empty {
+  color: var(--muted);
+  display: none;
+}
+
+.panels:not(:has(.panel:not([hidden]))) .panels-empty {
+  display: block;
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.panel-header h2 {
+  margin: 0;
+  color: var(--fg);
+}
+
+.panel-close {
+  border: none;
+  background: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0.2rem 0.5rem;
+  color: var(--muted);
+}
+
+.panel-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.panel-row-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.key-choice {
+  min-width: 3rem;
+  padding: 0.45rem 0.5rem;
+  font-size: 0.9rem;
+}
+
+.register-step {
+  padding: 0.45rem 0.7rem;
+}
+
+.register-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.register-label {
+  min-width: 5.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.triad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.25rem;
+  padding: 0.75rem 0.5rem 0.55rem;
+}
+
+.triad-numeral {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.triad-name {
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .instrument[aria-pressed="true"] {
@@ -88,39 +246,31 @@ button:focus-visible {
   font-weight: 600;
 }
 
-.keys,
-.chords {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-bottom: 0.75rem;
-}
-
-.key {
-  min-width: 3rem;
-  padding: 1.25rem 0.25rem 0.5rem;
-  font-size: 0.85rem;
-}
-
-.key--black {
-  background: var(--fg);
-  color: var(--bg);
-  border-color: var(--fg);
-}
-
-.chord {
-  min-width: 4rem;
-  font-weight: 600;
-}
-
 button.is-held {
   background: var(--held);
   color: var(--fg);
 }
 
-@media (max-width: 36rem) {
+@media (max-width: 48rem) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .instrument-panel {
+    position: static;
+  }
+
   .instrument-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  }
+
+  .panels {
+    margin-top: 0;
+  }
+
+  .panel-row {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
   }
 }
 
