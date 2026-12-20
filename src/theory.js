@@ -155,3 +155,45 @@ export function chordName(chord, key) {
 function relativeMajor(key) {
   return KEYS.find((k) => k.pc === (key.pc + 3) % 12);
 }
+
+// Hexatonic cycles (#4). These chords are named by key rather than by roman
+// numeral, because moving around a cycle changes key.
+
+const MAJOR_TRIAD_NAMES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const MINOR_TRIAD_NAMES = ["Cm", "C#m", "Dm", "Ebm", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "Bbm", "Bm"];
+
+/** A root-position major or minor triad named by its root, e.g. "Ab", "C#m". */
+function keyedTriad(root, quality) {
+  const name = (quality === "major" ? MAJOR_TRIAD_NAMES : MINOR_TRIAD_NAMES)[root];
+  return Object.freeze({ id: name, root, quality, name });
+}
+
+/**
+ * The four hexatonic cycles. Each holds the six triads that alternate P
+ * (parallel: C <-> Cm) and L (leading-tone exchange: Cm <-> Ab) moves:
+ * C Cm Ab Abm E Em, then back to C. The three major roots are a major third
+ * apart, so they make an augmented triad (`roots`), and the four cycles
+ * between them hold all 24 major and minor triads once. The triad opposite
+ * each one in its cycle (C and Abm) is its hexatonic pole.
+ */
+export const HEXATONIC_CYCLES = Object.freeze(
+  [0, 1, 2, 3].map((start) => {
+    const roots = [start, start + 8, start + 4].map((pc) => pc % 12);
+    return Object.freeze({
+      id: `hexatonic-${MAJOR_TRIAD_NAMES[start]}`,
+      roots: Object.freeze(roots.map((pc) => MAJOR_TRIAD_NAMES[pc])),
+      chords: Object.freeze(
+        roots.flatMap((pc) => [keyedTriad(pc, "major"), keyedTriad(pc, "minor")]),
+      ),
+    });
+  }),
+);
+
+/**
+ * The MIDI notes of a key-named triad in root position. The register works
+ * as for keys: register 0 puts C on middle C (60) and B on 71.
+ */
+export function keyedTriadNotes(chord, register = DEFAULT_REGISTER) {
+  const root = 60 + 12 * register + chord.root;
+  return TRIADS[chord.quality].map((interval) => root + interval);
+}

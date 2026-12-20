@@ -4,6 +4,7 @@ import { INSTRUMENTS, DEFAULT_INSTRUMENT, findInstrument } from "./instruments.j
 import { createInstrumentPicker } from "./ui/instrumentPicker.js";
 import { createPanels } from "./ui/panels.js";
 import { createTriadPanel } from "./ui/triadPanel.js";
+import { createHexatonicPanel } from "./ui/hexatonicPanel.js";
 import { createKeyboard, stepVelocity } from "./keyboard.js";
 import {
   KEYS,
@@ -82,6 +83,9 @@ const CHORD_PANELS = [
 const chordPanels = new Map();
 // The chord panel that the 1-7 keys play: the one opened or pressed last.
 let activeChordPanel = null;
+const isChordPanel = (id) => CHORD_PANELS.some((p) => p.id === id);
+// The hexatonic cycles panel (#4), once created. It shares the register.
+let hexatonicPanel = null;
 
 // Called whenever a panel or the keyboard changes the key or register: keep
 // every chord panel in step (setKey and setRegister do nothing if unchanged).
@@ -93,6 +97,7 @@ function triadsChanged({ key, register }) {
     panel.setKey(key);
     panel.setRegister(register);
   }
+  hexatonicPanel?.setRegister(register);
   renderKeyboardStatus();
 }
 
@@ -130,20 +135,31 @@ const panels = createPanels({
           },
         }),
       ),
-  })),
+  })).concat({
+    id: "hexatonic",
+    title: "Hexatonic cycles",
+    create: (body) => {
+      hexatonicPanel = createHexatonicPanel(body, {
+        synth,
+        register: triadState.register,
+        getVelocity: () => velocity,
+        onRegisterChange: setRegister,
+      });
+    },
+  }),
   onChange(openIds) {
     // A panel closed mid-chord must not leave notes ringing.
     keyboard.releaseAll();
     synth.allNotesOff();
     localStorage.setItem(PANELS_KEY, JSON.stringify(openIds));
-    const opened = openIds.find((id) => !openPanels.includes(id));
+    const opened = openIds.find((id) => !openPanels.includes(id) && isChordPanel(id));
     openPanels = openIds;
     if (opened) activeChordPanel = opened;
-    else if (!openIds.includes(activeChordPanel)) activeChordPanel = openIds[0] ?? null;
+    else if (!openIds.includes(activeChordPanel)) activeChordPanel = openIds.find(isChordPanel) ?? null;
   },
 });
 openPanels = panels.openIds();
-activeChordPanel = openPanels[0] ?? null;
+activeChordPanel = openPanels.find(isChordPanel) ?? null;
 
 // Computer-keyboard controls (#3), Ableton style. See keyboard.js.
 const keyboard = createKeyboard({

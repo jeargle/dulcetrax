@@ -320,3 +320,70 @@ footer {
 footer a {
   color: inherit;
 }
+
+/* Hexatonic cycles panel (#4): four circles of six chord buttons. */
+.hexatonic-cycles {
+  --radius: 4.3rem;
+  --chord-size: 3.4rem;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+/* All four cycles side by side when there is room, else two by two. */
+@media (min-width: 64rem) {
+  .hexatonic-cycles {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
+@media (max-width: 30rem) {
+  .hexatonic-cycles {
+    grid-template-columns: auto;
+  }
+}
+
+.hexatonic-cycle {
+  position: relative;
+  width: calc(2 * var(--radius) + var(--chord-size) + 0.5rem);
+  aspect-ratio: 1;
+}
+
+/* The ring the buttons sit on. */
+.hexatonic-cycle::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - var(--radius));
+  border: 1px dashed var(--border);
+  border-radius: 50%;
+}
+
+.hexatonic-roots {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.hexatonic-chord {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--chord-size);
+  height: var(--chord-size);
+  padding: 0;
+  border-radius: 50%;
+  font-weight: 600;
+  transform: translate(-50%, -50%) rotate(calc(var(--position) * 60deg))
+    translateY(calc(-1 * var(--radius))) rotate(calc(var(--position) * -60deg));
+}
+
+.hexatonic-chord--minor {
+  font-weight: 400;
+  font-style: italic;
+  border-style: dashed;
+}

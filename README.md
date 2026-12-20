@@ -26,7 +26,13 @@ hear it. The second panel, "Scale triads" (#15), has the same controls and
 two rows of chords on the same tonic: the triads of the major scale
 (I ii iii IV V vi vii°) on top and those of the natural minor scale
 (i ii° III iv v VI VII) below, so in C the top I is C major and the bottom i
-is C minor. The panels share the key and the register. The instrument, the
+is C minor. The third panel, "Hexatonic cycles" (#4), shows the four
+hexatonic cycles as circles of six chords named by key (C Cm Ab G#m E Em,
+and so on). Each step around a circle swaps between a major triad and its
+parallel minor or moves one note by a semitone, the chord straight across is
+the hexatonic pole, and the four circles hold all 24 major and minor triads.
+Its chords are in root position and it has only a register selector. The
+panels share the key and the register. The instrument, the
 open panels, the key and the register are remembered between visits.
 
 You can also play from the computer keyboard, laid out like Ableton Live's
@@ -51,7 +57,8 @@ layout is the same on non-QWERTY keyboards.
 - `src/ui/`: GUI pieces. `panels.js` is the toggleable panel system: add a
   new GUI by adding an `{ id, title, create(body) }` entry in `main.js`.
   `triadPanel.js` draws both triad panels (#2 and #15) from a chord list in
-  `theory.js`. `hold.js` turns a button into a
+  `theory.js`; `hexatonicPanel.js` draws the hexatonic cycles (#4).
+  `controls.js` and `chordHolds.js` hold what they share. `hold.js` turns a button into a
   key that sounds while it is held down.
 
 ## Sounds
