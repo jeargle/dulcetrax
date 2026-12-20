@@ -22,15 +22,19 @@ music-playing GUIs are panels that you turn on and off from the Panels bar
 at the top. The first panel, "Major & minor triads", has a key selector, an
 octave register selector (default: the octave starting at middle C) and a
 button for each major (I-VII) and minor (i-vii) triad: press and hold one to
-hear it. The instrument, the open panels, the key and the register are
-remembered between visits.
+hear it. The second panel, "Scale triads" (#15), has the same controls and
+two rows of chords on the same tonic: the triads of the major scale
+(I ii iii IV V vi vii°) on top and those of the natural minor scale
+(i ii° III iv v VI VII) below, so in C the top I is C major and the bottom i
+is C minor. The panels share the key and the register. The instrument, the
+open panels, the key and the register are remembered between visits.
 
 You can also play from the computer keyboard, laid out like Ableton Live's
 Computer MIDI Keyboard. The home row `A`–`'` plays the white keys from C and
 the row above (`W E T Y U O P`) the black keys; `Z`/`X` move the octave down
-and up, and `C`/`V` step the velocity down and up. For the triad panel, `1`–`7`
-play the major chords I–VII in the current key and `Shift`+`1`–`7` the minor
-chords i–vii; `Shift` plus a note key picks the key (`Shift`+`G` is G). Notes
+and up, and `C`/`V` step the velocity down and up. For the triad panels, `1`–`7`
+play the top row of chords in the current key and `Shift`+`1`–`7` the bottom
+row, in whichever triad panel you opened or clicked last; `Shift` plus a note key picks the key (`Shift`+`G` is G). Notes
 and chords sound while their key is held, and changing the key or octave
 while a chord is held moves it at once. Keys are matched by position, so the
 layout is the same on non-QWERTY keyboards.
@@ -46,7 +50,8 @@ layout is the same on non-QWERTY keyboards.
   functions that return MIDI note numbers.
 - `src/ui/`: GUI pieces. `panels.js` is the toggleable panel system: add a
   new GUI by adding an `{ id, title, create(body) }` entry in `main.js`.
-  `triadPanel.js` is the triad panel (#2). `hold.js` turns a button into a
+  `triadPanel.js` draws both triad panels (#2 and #15) from a chord list in
+  `theory.js`. `hold.js` turns a button into a
   key that sounds while it is held down.
 
 ## Sounds

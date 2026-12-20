@@ -5,10 +5,10 @@
 //  A S D F G H J K L ; '       white keys, from C in the current octave
 //  Z X  octave down / up       C V  velocity down / up
 //
-// and, for the triad panel:
+// and, for the triad panels (the one opened or clicked last):
 //
-//   1-7          major chords I-VII in the current key
-//   Shift+1-7    minor chords i-vii
+//   1-7          top-row chords (major I-VII, or the major scale)
+//   Shift+1-7    bottom-row chords (minor i-vii, or the minor scale)
 //   Shift+note   choose the key (Shift+A = C, Shift+W = C#/Db, ...)
 //
 // Keys are matched by KeyboardEvent.code, the physical key, so the layout is
