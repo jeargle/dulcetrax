@@ -44,25 +44,64 @@ export function noteName(note, flats = false) {
 /** Semitones above the tonic for each degree of the major scale. */
 export const MAJOR_SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
 
+/** Semitones above the tonic for each degree of the natural minor scale. */
+export const MINOR_SCALE = Object.freeze([0, 2, 3, 5, 7, 8, 10]);
+
+export const SCALES = Object.freeze({ major: MAJOR_SCALE, minor: MINOR_SCALE });
+
 export const TRIADS = Object.freeze({
   major: Object.freeze([0, 4, 7]),
   minor: Object.freeze([0, 3, 7]),
+  diminished: Object.freeze([0, 3, 6]),
 });
+
+/** The quality of the triad built from every other note of a scale. */
+function diatonicQuality(scale, degree) {
+  const note = (step) => scale[(degree + step) % 7] + 12 * Math.floor((degree + step) / 7);
+  const third = note(2) - note(0);
+  const fifth = note(4) - note(0);
+  if (fifth === 6) return "diminished";
+  return third === 4 ? "major" : "minor";
+}
 
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
+/** A roman numeral in the usual case for a chord quality: V, v, vii°. */
+function romanNumeral(degree, quality) {
+  if (quality === "major") return NUMERALS[degree];
+  const numeral = NUMERALS[degree].toLowerCase();
+  return quality === "diminished" ? `${numeral}°` : numeral;
+}
+
 /**
- * The chord buttons of the triad panel: a major (upper case) and a minor
- * (lower case) triad on each degree of the major scale.
+ * Every chord is { numeral, degree, quality, scale, row }: a triad of
+ * `quality` on `degree` (0 = I) of `scale` ("major" or "minor"). `row` is
+ * the row of its panel, "major" (top) or "minor" (bottom); the keyboard plays
+ * the top row with 1-7 and the bottom row with Shift+1-7.
+ */
+function makeChord(degree, quality, scale, row) {
+  return Object.freeze({ numeral: romanNumeral(degree, quality), degree, quality, scale, row });
+}
+
+/**
+ * The chord buttons of the triad panel (#2): a major (upper case) and a
+ * minor (lower case) triad on each degree of the major scale.
  */
 export const ROMAN_CHORDS = Object.freeze(
   ["major", "minor"].flatMap((quality) =>
-    NUMERALS.map((numeral, degree) =>
-      Object.freeze({
-        numeral: quality === "major" ? numeral : numeral.toLowerCase(),
-        degree,
-        quality,
-      }),
+    NUMERALS.map((_, degree) => makeChord(degree, quality, "major", quality)),
+  ),
+);
+
+/**
+ * The chord buttons of the scale triad panel (#15): the triads of the major
+ * scale (I ii iii IV V vi vii°) and of the natural minor scale on the same
+ * tonic (i ii° III iv v VI VII).
+ */
+export const SCALE_CHORDS = Object.freeze(
+  ["major", "minor"].flatMap((scale) =>
+    NUMERALS.map((_, degree) =>
+      makeChord(degree, diatonicQuality(SCALES[scale], degree), scale, scale),
     ),
   ),
 );
@@ -95,12 +134,24 @@ export function tonic(key, register = DEFAULT_REGISTER) {
  * position: e.g. ii in C, register 0 -> [62, 65, 69] (D F A).
  */
 export function chordNotes(chord, key, register = DEFAULT_REGISTER) {
-  const root = tonic(key, register) + MAJOR_SCALE[chord.degree];
+  const root = tonic(key, register) + SCALES[chord.scale][chord.degree];
   return TRIADS[chord.quality].map((interval) => root + interval);
 }
 
-/** The chord's name in a key, e.g. ii in C -> "Dm", IV in F -> "Bb". */
+const SUFFIXES = { major: "", minor: "m", diminished: "°" };
+
+/**
+ * The chord's name in a key, e.g. ii in C -> "Dm", IV in F -> "Bb",
+ * vii° in C -> "B°". Chords of the minor scale are spelled like its relative
+ * major, so III in C is "Eb" rather than "D#".
+ */
 export function chordName(chord, key) {
-  const root = pitchClassName(key.pc + MAJOR_SCALE[chord.degree], key.flats);
-  return chord.quality === "minor" ? `${root}m` : root;
+  const flats = chord.scale === "minor" ? relativeMajor(key).flats : key.flats;
+  const root = pitchClassName(key.pc + SCALES[chord.scale][chord.degree], flats);
+  return `${root}${SUFFIXES[chord.quality]}`;
+}
+
+/** The major key that shares its notes with the minor key on `key`'s tonic. */
+function relativeMajor(key) {
+  return KEYS.find((k) => k.pc === (key.pc + 3) % 12);
 }

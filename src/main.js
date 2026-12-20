@@ -8,6 +8,7 @@ import { createKeyboard, stepVelocity } from "./keyboard.js";
 import {
   KEYS,
   ROMAN_CHORDS,
+  SCALE_CHORDS,
   DEFAULT_KEY,
   DEFAULT_REGISTER,
   clampRegister,
@@ -53,59 +54,96 @@ createInstrumentPicker(document.getElementById("instruments"), {
   },
 });
 
-// Key and register are shared by the triad panel and the computer keyboard,
-// so they live here. Until the panel has been opened, keyboard changes are
-// made here and the panel picks them up when it is created.
+// Key and register are shared by the triad panels and the computer keyboard,
+// so they live here. Until a panel has been opened, keyboard changes are made
+// here and the panel picks them up when it is created.
 const savedTriads = readJson(TRIADS_KEY, {});
 const triadState = {
   key: findKey(savedTriads.key) ?? DEFAULT_KEY,
   register: clampRegister(savedTriads.register ?? DEFAULT_REGISTER),
 };
-let triadPanel = null;
 let velocity = DEFAULT_VELOCITY;
 
+// The chord panels, by panel id, once created. `chords` is what they show.
+const CHORD_PANELS = [
+  {
+    id: "triads",
+    title: "Major & minor triads",
+    chords: ROMAN_CHORDS,
+    rowLabels: { major: "Major", minor: "Minor" },
+  },
+  {
+    id: "scale-triads",
+    title: "Scale triads",
+    chords: SCALE_CHORDS,
+    rowLabels: { major: "Major scale", minor: "Minor scale" },
+  },
+];
+const chordPanels = new Map();
+// The chord panel that the 1-7 keys play: the one opened or pressed last.
+let activeChordPanel = null;
+
+// Called whenever a panel or the keyboard changes the key or register: keep
+// every chord panel in step (setKey and setRegister do nothing if unchanged).
 function triadsChanged({ key, register }) {
   triadState.key = key;
   triadState.register = register;
   localStorage.setItem(TRIADS_KEY, JSON.stringify({ key: key.id, register }));
+  for (const panel of chordPanels.values()) {
+    panel.setKey(key);
+    panel.setRegister(register);
+  }
   renderKeyboardStatus();
 }
 
 function setKey(key) {
-  if (triadPanel) triadPanel.setKey(key);
-  else triadsChanged({ ...triadState, key });
+  triadsChanged({ ...triadState, key });
 }
 
 function setRegister(register) {
-  if (triadPanel) triadPanel.setRegister(register);
-  else triadsChanged({ ...triadState, register: clampRegister(register) });
+  triadsChanged({ ...triadState, register: clampRegister(register) });
 }
+
+const initiallyOpen = readJson(PANELS_KEY, ["triads"]);
+let openPanels = [];
 
 const panels = createPanels({
   toolbar: document.getElementById("panel-toggles"),
   container: document.getElementById("panels"),
-  open: readJson(PANELS_KEY, ["triads"]),
-  panels: [
-    {
-      id: "triads",
-      title: "Major & minor triads",
-      create: (body) =>
-        (triadPanel = createTriadPanel(body, {
+  open: initiallyOpen,
+  panels: CHORD_PANELS.map(({ id, title, chords, rowLabels }) => ({
+    id,
+    title,
+    create: (body) =>
+      chordPanels.set(
+        id,
+        createTriadPanel(body, {
           synth,
+          chords,
+          rowLabels,
           key: triadState.key,
           register: triadState.register,
           getVelocity: () => velocity,
           onChange: triadsChanged,
-        })),
-    },
-  ],
+          onPress: () => {
+            activeChordPanel = id;
+          },
+        }),
+      ),
+  })),
   onChange(openIds) {
     // A panel closed mid-chord must not leave notes ringing.
     keyboard.releaseAll();
     synth.allNotesOff();
     localStorage.setItem(PANELS_KEY, JSON.stringify(openIds));
+    const opened = openIds.find((id) => !openPanels.includes(id));
+    openPanels = openIds;
+    if (opened) activeChordPanel = opened;
+    else if (!openIds.includes(activeChordPanel)) activeChordPanel = openIds[0] ?? null;
   },
 });
+openPanels = panels.openIds();
+activeChordPanel = openPanels[0] ?? null;
 
 // Computer-keyboard controls (#3), Ableton style. See keyboard.js.
 const keyboard = createKeyboard({
@@ -115,10 +153,11 @@ const keyboard = createKeyboard({
       synth.noteOn(note, velocity);
       return () => synth.noteOff(note);
     },
-    chord(degree, quality) {
-      if (!triadPanel || !panels.isOpen("triads")) return null;
-      const chord = ROMAN_CHORDS.find((c) => c.degree === degree && c.quality === quality);
-      return triadPanel.pressChord(chord);
+    chord(degree, row) {
+      const panel = chordPanels.get(activeChordPanel);
+      if (!panel || !panels.isOpen(activeChordPanel)) return null;
+      const { chords } = CHORD_PANELS.find((p) => p.id === activeChordPanel);
+      return panel.pressChord(chords.find((c) => c.degree === degree && c.row === row));
     },
     key(pc) {
       setKey(KEYS.find((k) => k.pc === pc));

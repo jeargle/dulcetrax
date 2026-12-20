@@ -1,5 +1,6 @@
-// Panel for issue #2: major and minor triads by roman numeral, in a chosen
-// key and register. Hold a chord button (or its key, see keyboard.js) to sound
+// Panels of triads by roman numeral, in a chosen key and register: #2 (a
+// major and a minor triad on each degree of the major scale) and #15 (the
+// triads of the major and of the minor scale). Both have two rows of seven. Hold a chord button (or its key, see keyboard.js) to sound
 // the chord. Changing the key or register while a chord is held moves the
 // held chord to the new key or register straight away.
 
@@ -20,10 +21,14 @@ import {
  * @param {HTMLElement} body
  * @param {object} options
  * @param {import("../synth.js").Synth} options.synth
+ * @param {object[]} [options.chords]  Chords to show, from theory.js; each
+ *   goes in the row named by its `row`. Defaults to ROMAN_CHORDS (#2).
+ * @param {{major: string, minor: string}} [options.rowLabels]
  * @param {object} options.key          Initial key, from KEYS.
  * @param {number} options.register     Initial register (0 = middle C).
  * @param {() => number} [options.getVelocity]  Velocity for new chords.
  * @param {(state: {key: object, register: number}) => void} [options.onChange]
+ * @param {() => void} [options.onPress]  Called when a chord button is pressed.
  * @returns {{
  *   pressChord: (chord: object) => () => void,
  *   setKey: (key: object) => void,
@@ -34,7 +39,16 @@ import {
  */
 export function createTriadPanel(
   body,
-  { synth, key, register, getVelocity = () => DEFAULT_VELOCITY, onChange },
+  {
+    synth,
+    chords = ROMAN_CHORDS,
+    rowLabels = { major: "Major", minor: "Minor" },
+    key,
+    register,
+    getVelocity = () => DEFAULT_VELOCITY,
+    onChange,
+    onPress,
+  },
 ) {
   const state = { key, register: clampRegister(register) };
   // Every chord being held, by pointer or key: { chord, button, notes }.
@@ -73,11 +87,11 @@ export function createTriadPanel(
   up.addEventListener("click", () => setRegister(state.register + 1));
   registerRow.controls.append(down, registerLabel, up);
 
-  // Chord buttons: one row of major, one of minor.
-  const chordRows = { major: row("Major"), minor: row("Minor") };
+  // Chord buttons: the "major" row on top, the "minor" row below.
+  const chordRows = { major: row(rowLabels.major), minor: row(rowLabels.minor) };
   const chordButtons = [];
   const buttonFor = new Map();
-  for (const chord of ROMAN_CHORDS) {
+  for (const chord of chords) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = `triad triad--${chord.quality}`;
@@ -89,19 +103,20 @@ export function createTriadPanel(
     name.className = "triad-name";
     const shortcut = document.createElement("kbd");
     shortcut.className = "triad-key";
-    shortcut.textContent = `${chord.quality === "minor" ? "⇧" : ""}${chord.degree + 1}`;
+    shortcut.textContent = `${chord.row === "minor" ? "⇧" : ""}${chord.degree + 1}`;
     button.append(numeral, name, shortcut);
 
     let release = () => {};
     holdable(button, {
       press: () => {
+        onPress?.();
         release = pressChord(chord);
       },
       release: () => release(),
     });
     chordButtons.push({ chord, button, name, shortcut });
     buttonFor.set(chord, button);
-    chordRows[chord.quality].controls.append(button);
+    chordRows[chord.row].controls.append(button);
   }
 
   body.append(keyRow.element, registerRow.element, chordRows.major.element, chordRows.minor.element);
