@@ -5,16 +5,17 @@
 // held chord to the new key or register straight away.
 
 import { holdable } from "./hold.js";
+import { row, registerSelector } from "./controls.js";
+import { createChordHolds } from "./chordHolds.js";
 import { DEFAULT_VELOCITY } from "../synth.js";
 import {
   KEYS,
   ROMAN_CHORDS,
-  REGISTER_MIN,
-  REGISTER_MAX,
   clampRegister,
-  registerOctave,
   chordNotes,
   chordName,
+  displayName,
+  spokenName,
 } from "../theory.js";
 
 /**
@@ -51,8 +52,11 @@ export function createTriadPanel(
   },
 ) {
   const state = { key, register: clampRegister(register) };
-  // Every chord being held, by pointer or key: { chord, button, notes }.
-  const holds = new Set();
+  const holds = createChordHolds({
+    synth,
+    notesFor: (chord) => chordNotes(chord, state.key, state.register),
+    getVelocity,
+  });
 
   // Key selector.
   const keyRow = row("Key");
@@ -61,7 +65,8 @@ export function createTriadPanel(
     const button = document.createElement("button");
     button.type = "button";
     button.className = "key-choice";
-    button.textContent = k.label;
+    button.textContent = displayName(k.label);
+    button.setAttribute("aria-label", spokenName(k.label));
     button.dataset.key = k.id;
     button.addEventListener("click", () => setKey(k));
     keyButtons.set(k.id, button);
@@ -70,22 +75,10 @@ export function createTriadPanel(
 
   // Register selector.
   const registerRow = row("Register");
-  const down = document.createElement("button");
-  down.type = "button";
-  down.className = "register-step";
-  down.textContent = "◀";
-  down.setAttribute("aria-label", "Down an octave");
-  down.addEventListener("click", () => setRegister(state.register - 1));
-  const registerLabel = document.createElement("output");
-  registerLabel.className = "register-label";
-  registerLabel.setAttribute("aria-live", "polite");
-  const up = document.createElement("button");
-  up.type = "button";
-  up.className = "register-step";
-  up.textContent = "▶";
-  up.setAttribute("aria-label", "Up an octave");
-  up.addEventListener("click", () => setRegister(state.register + 1));
-  registerRow.controls.append(down, registerLabel, up);
+  const renderRegister = registerSelector(registerRow.controls, {
+    step: (delta) => setRegister(state.register + delta),
+    describe: (octave) => `Chords start from the tonic in octave ${octave} (middle C is C4)`,
+  });
 
   // Chord buttons: the "major" row on top, the "minor" row below.
   const chordRows = { major: row(rowLabels.major), minor: row(rowLabels.minor) };
@@ -123,34 +116,13 @@ export function createTriadPanel(
 
   /** Start a chord. Returns the function that releases it. */
   function pressChord(chord) {
-    const hold = { chord, button: buttonFor.get(chord), notes: chordNotes(chord, state.key, state.register) };
-    holds.add(hold);
-    hold.button.classList.add("is-held");
-    synth.chordOn(hold.notes, getVelocity());
-    return () => {
-      if (!holds.delete(hold)) return;
-      synth.chordOff(hold.notes);
-      // The button may also be held some other way (pointer and key at once).
-      const stillHeld = [...holds].some((other) => other.button === hold.button);
-      hold.button.classList.toggle("is-held", stillHeld);
-    };
-  }
-
-  /** Move every held chord to the current key and register. */
-  function retune() {
-    for (const hold of holds) {
-      const notes = chordNotes(hold.chord, state.key, state.register);
-      // Notes the old and new chord share keep ringing.
-      synth.chordOn(notes.filter((note) => !hold.notes.includes(note)), getVelocity());
-      synth.chordOff(hold.notes.filter((note) => !notes.includes(note)));
-      hold.notes = notes;
-    }
+    return holds.press(chord, buttonFor.get(chord));
   }
 
   function setKey(value) {
     if (value === state.key) return;
     state.key = value;
-    retune();
+    holds.retune();
     render();
   }
 
@@ -158,7 +130,7 @@ export function createTriadPanel(
     const clamped = clampRegister(value);
     if (clamped === state.register) return;
     state.register = clamped;
-    retune();
+    holds.retune();
     render();
   }
 
@@ -166,14 +138,11 @@ export function createTriadPanel(
     for (const [id, button] of keyButtons) {
       button.setAttribute("aria-pressed", String(id === state.key.id));
     }
-    const octave = registerOctave(state.register);
-    registerLabel.textContent = `Octave ${octave}`;
-    registerLabel.title = `Chords start from the tonic in octave ${octave} (middle C is C4)`;
-    down.disabled = state.register <= REGISTER_MIN;
-    up.disabled = state.register >= REGISTER_MAX;
+    renderRegister(state.register);
     for (const { chord, button, name, shortcut } of chordButtons) {
-      name.textContent = chordName(chord, state.key);
-      button.setAttribute("aria-label", `${chord.numeral}, ${name.textContent}`);
+      const chordLabel = chordName(chord, state.key);
+      name.textContent = displayName(chordLabel);
+      button.setAttribute("aria-label", `${chord.numeral}, ${spokenName(chordLabel)}`);
       button.setAttribute("aria-keyshortcuts", shortcut.textContent.replace("⇧", "Shift+"));
     }
     onChange?.({ key: state.key, register: state.register });
@@ -192,18 +161,4 @@ export function createTriadPanel(
       return state.register;
     },
   };
-}
-
-function row(label) {
-  const element = document.createElement("div");
-  element.className = "panel-row";
-  const heading = document.createElement("span");
-  heading.className = "panel-row-label";
-  heading.textContent = label;
-  const controls = document.createElement("div");
-  controls.className = "panel-row-controls";
-  controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", label);
-  element.append(heading, controls);
-  return { element, controls };
 }

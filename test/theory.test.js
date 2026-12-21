@@ -14,6 +14,10 @@ import {
   chordName,
   noteName,
   tonic,
+  HEXATONIC_CYCLES,
+  keyedTriadNotes,
+  displayName,
+  spokenName,
 } from "../src/theory.js";
 
 const chord = (numeral) => ROMAN_CHORDS.find((c) => c.numeral === numeral);
@@ -121,5 +125,81 @@ describe("registers", () => {
         expect(Math.max(...chordNotes(c, key, REGISTER_MAX))).toBeLessThanOrEqual(127);
       }
     }
+  });
+});
+
+describe("hexatonic cycles", () => {
+  const names = (cycle) => cycle.chords.map((c) => c.name);
+  const pcs = (notes) => new Set(notes.map((n) => n % 12));
+
+  it("lists the four cycles, alternating major and minor", () => {
+    expect(HEXATONIC_CYCLES.map(names)).toEqual([
+      ["C", "Cm", "Ab", "G#m", "E", "Em"],
+      ["Db", "C#m", "A", "Am", "F", "Fm"],
+      ["D", "Dm", "Bb", "Bbm", "F#", "F#m"],
+      ["Eb", "Ebm", "B", "Bm", "G", "Gm"],
+    ]);
+    expect(HEXATONIC_CYCLES[0].roots).toEqual(["C", "Ab", "E"]);
+  });
+
+  it("holds all 24 major and minor triads once", () => {
+    const all = HEXATONIC_CYCLES.flatMap((cycle) => cycle.chords);
+    expect(all).toHaveLength(24);
+    expect(new Set(all.map((c) => `${c.root}${c.quality}`)).size).toBe(24);
+    expect(new Set(all.map((c) => c.id)).size).toBe(24);
+  });
+
+  it("moves one note by a semitone between neighbours", () => {
+    for (const cycle of HEXATONIC_CYCLES) {
+      cycle.chords.forEach((chord, i) => {
+        const next = cycle.chords[(i + 1) % 6];
+        const a = pcs(keyedTriadNotes(chord));
+        const b = pcs(keyedTriadNotes(next));
+        const shared = [...a].filter((pc) => b.has(pc));
+        expect(shared, `${chord.name} -> ${next.name}`).toHaveLength(2);
+        const [from] = [...a].filter((pc) => !b.has(pc));
+        const [to] = [...b].filter((pc) => !a.has(pc));
+        expect([1, 11]).toContain((to - from + 12) % 12);
+      });
+    }
+  });
+
+  it("puts each chord's hexatonic pole straight across", () => {
+    for (const cycle of HEXATONIC_CYCLES) {
+      cycle.chords.forEach((chord, i) => {
+        const pole = cycle.chords[(i + 3) % 6];
+        const a = pcs(keyedTriadNotes(chord));
+        expect([...pcs(keyedTriadNotes(pole))].some((pc) => a.has(pc))).toBe(false);
+      });
+    }
+  });
+
+  it("builds root-position triads in the register", () => {
+    const [c, cm, ab] = HEXATONIC_CYCLES[0].chords;
+    expect(keyedTriadNotes(c)).toEqual([60, 64, 67]);
+    expect(keyedTriadNotes(cm)).toEqual([60, 63, 67]);
+    expect(keyedTriadNotes(ab)).toEqual([68, 72, 75]);
+    expect(keyedTriadNotes(c, -1)).toEqual([48, 52, 55]);
+    const bm = HEXATONIC_CYCLES[3].chords.find((ch) => ch.name === "Bm");
+    expect(keyedTriadNotes(bm, REGISTER_MAX).at(-1)).toBeLessThanOrEqual(127);
+    expect(keyedTriadNotes(c, REGISTER_MIN)[0]).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("display names", () => {
+  it("uses real flat and sharp signs", () => {
+    expect(displayName("Bb")).toBe("B♭");
+    expect(displayName("C#m")).toBe("C♯m");
+    expect(displayName("A#/Bb")).toBe("A♯/B♭");
+    expect(displayName("Bbm")).toBe("B♭m");
+    expect(displayName("B")).toBe("B");
+    expect(displayName("B°")).toBe("B°");
+  });
+
+  it("spells them out for screen readers", () => {
+    expect(spokenName("Eb")).toBe("E flat");
+    expect(spokenName("F#m")).toBe("F sharp minor");
+    expect(spokenName("B°")).toBe("B diminished");
+    expect(spokenName("A#/Bb")).toBe("A sharp/B flat");
   });
 });
