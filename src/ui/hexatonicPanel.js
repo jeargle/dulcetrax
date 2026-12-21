@@ -9,7 +9,13 @@ import { holdable } from "./hold.js";
 import { row, registerSelector } from "./controls.js";
 import { createChordHolds } from "./chordHolds.js";
 import { DEFAULT_VELOCITY } from "../synth.js";
-import { HEXATONIC_CYCLES, clampRegister, keyedTriadNotes } from "../theory.js";
+import {
+  HEXATONIC_CYCLES,
+  clampRegister,
+  keyedTriadNotes,
+  displayName,
+  spokenName,
+} from "../theory.js";
 
 /**
  * @param {HTMLElement} body
@@ -44,12 +50,12 @@ export function createHexatonicPanel(
     circle.className = "hexatonic-cycle";
     circle.dataset.cycle = cycle.id;
     circle.setAttribute("role", "group");
-    circle.setAttribute("aria-label", `Hexatonic cycle on ${cycle.roots.join(", ")}`);
+    circle.setAttribute("aria-label", `Hexatonic cycle on ${cycle.roots.map(spokenName).join(", ")}`);
 
     const centre = document.createElement("span");
     centre.className = "hexatonic-roots";
     centre.setAttribute("aria-hidden", "true");
-    centre.textContent = cycle.roots.join(" · ");
+    centre.textContent = cycle.roots.map(displayName).join(" · ");
     circle.append(centre);
 
     cycle.chords.forEach((chord, index) => {
@@ -58,8 +64,8 @@ export function createHexatonicPanel(
       button.className = `hexatonic-chord hexatonic-chord--${chord.quality}`;
       button.style.setProperty("--position", String(index));
       button.dataset.chord = chord.id;
-      button.textContent = chord.name;
-      button.setAttribute("aria-label", `${chord.name.replace(/m$/, "")} ${chord.quality}`);
+      button.textContent = displayName(chord.name);
+      button.setAttribute("aria-label", `${spokenName(chord.name.replace(/m$/, ""))} ${chord.quality}`);
       let release = () => {};
       holdable(button, {
         press: () => {

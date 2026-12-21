@@ -197,3 +197,24 @@ export function keyedTriadNotes(chord, register = DEFAULT_REGISTER) {
   const root = 60 + 12 * register + chord.root;
   return TRIADS[chord.quality].map((interval) => root + interval);
 }
+
+/**
+ * A note, key or chord name as shown on screen, with real accidentals:
+ * "Bb" -> "B♭", "C#m" -> "C♯m", "A#/Bb" -> "A♯/B♭". Ids and the names
+ * above stay in ASCII; this is only for display.
+ */
+export function displayName(name) {
+  return name.replace(/([A-G])b/g, "$1♭").replace(/#/g, "♯");
+}
+
+/**
+ * A name as a screen reader should say it: "Bb" -> "B flat",
+ * "C#m" -> "C sharp minor", "B°" -> "B diminished".
+ */
+export function spokenName(name) {
+  return name
+    .replace(/([A-G])b/g, "$1 flat")
+    .replace(/([A-G])#/g, "$1 sharp")
+    .replace(/m$/, " minor")
+    .replace(/°$/, " diminished");
+}

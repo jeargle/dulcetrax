@@ -8,7 +8,15 @@ import { holdable } from "./hold.js";
 import { row, registerSelector } from "./controls.js";
 import { createChordHolds } from "./chordHolds.js";
 import { DEFAULT_VELOCITY } from "../synth.js";
-import { KEYS, ROMAN_CHORDS, clampRegister, chordNotes, chordName } from "../theory.js";
+import {
+  KEYS,
+  ROMAN_CHORDS,
+  clampRegister,
+  chordNotes,
+  chordName,
+  displayName,
+  spokenName,
+} from "../theory.js";
 
 /**
  * @param {HTMLElement} body
@@ -57,7 +65,8 @@ export function createTriadPanel(
     const button = document.createElement("button");
     button.type = "button";
     button.className = "key-choice";
-    button.textContent = k.label;
+    button.textContent = displayName(k.label);
+    button.setAttribute("aria-label", spokenName(k.label));
     button.dataset.key = k.id;
     button.addEventListener("click", () => setKey(k));
     keyButtons.set(k.id, button);
@@ -131,8 +140,9 @@ export function createTriadPanel(
     }
     renderRegister(state.register);
     for (const { chord, button, name, shortcut } of chordButtons) {
-      name.textContent = chordName(chord, state.key);
-      button.setAttribute("aria-label", `${chord.numeral}, ${name.textContent}`);
+      const chordLabel = chordName(chord, state.key);
+      name.textContent = displayName(chordLabel);
+      button.setAttribute("aria-label", `${chord.numeral}, ${spokenName(chordLabel)}`);
       button.setAttribute("aria-keyshortcuts", shortcut.textContent.replace("⇧", "Shift+"));
     }
     onChange?.({ key: state.key, register: state.register });

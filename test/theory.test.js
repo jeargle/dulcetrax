@@ -16,6 +16,8 @@ import {
   tonic,
   HEXATONIC_CYCLES,
   keyedTriadNotes,
+  displayName,
+  spokenName,
 } from "../src/theory.js";
 
 const chord = (numeral) => ROMAN_CHORDS.find((c) => c.numeral === numeral);
@@ -181,5 +183,23 @@ describe("hexatonic cycles", () => {
     const bm = HEXATONIC_CYCLES[3].chords.find((ch) => ch.name === "Bm");
     expect(keyedTriadNotes(bm, REGISTER_MAX).at(-1)).toBeLessThanOrEqual(127);
     expect(keyedTriadNotes(c, REGISTER_MIN)[0]).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("display names", () => {
+  it("uses real flat and sharp signs", () => {
+    expect(displayName("Bb")).toBe("B♭");
+    expect(displayName("C#m")).toBe("C♯m");
+    expect(displayName("A#/Bb")).toBe("A♯/B♭");
+    expect(displayName("Bbm")).toBe("B♭m");
+    expect(displayName("B")).toBe("B");
+    expect(displayName("B°")).toBe("B°");
+  });
+
+  it("spells them out for screen readers", () => {
+    expect(spokenName("Eb")).toBe("E flat");
+    expect(spokenName("F#m")).toBe("F sharp minor");
+    expect(spokenName("B°")).toBe("B diminished");
+    expect(spokenName("A#/Bb")).toBe("A sharp/B flat");
   });
 });
