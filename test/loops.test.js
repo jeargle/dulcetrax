@@ -10,10 +10,10 @@ describe("loops", () => {
     }
   });
 
-  it("start with a 4/4 click with a bell on the first beat", () => {
+  it("start with a 4/4 click, the same on every beat", () => {
     const hits = loopSteps(DEFAULT_LOOP).flatMap((step, i) => step.map((hit) => ({ i, ...hit })));
     expect(hits).toEqual([
-      { i: 0, note: 34, velocity: 120 },
+      { i: 0, note: 33, velocity: 120 },
       { i: 4, note: 33, velocity: 120 },
       { i: 8, note: 33, velocity: 120 },
       { i: 12, note: 33, velocity: 120 },

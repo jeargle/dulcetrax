@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { LoopPlayer, TICK_MS, clampTempo } from "../src/loopPlayer.js";
 import { DEFAULT_LOOP } from "../src/loops.js";
 
+// The click with its first beat accented, so that tests can tell beats apart.
+const LOOP = { ...DEFAULT_LOOP, pattern: { metronomeClick: "X...x...x...x..." } };
+const FIRST = 120;
+const OTHER = 90;
+
 // A player on a fake clock. run(seconds) moves the clock on, ticking as usual.
 function fakePlayer(options) {
   const f = { time: 10, hits: [], timers: 0, tick: null };
   f.player = new LoopPlayer({
-    loop: DEFAULT_LOOP,
+    loop: LOOP,
     now: () => f.time,
-    hit: (note, velocity, time) => f.hits.push({ note, time }),
+    hit: (note, velocity, time) => f.hits.push({ note, velocity, time }),
     startTimer(callback) {
       f.timers += 1;
       f.tick = callback;
@@ -44,10 +49,12 @@ describe("LoopPlayer", () => {
     for (const gap of f.gaps()) expect(gap).toBeCloseTo(60 / tempo, 6);
   });
 
-  it("wraps around to the bell on the first beat", () => {
+  it("wraps around to the first beat", () => {
     f.player.start();
     f.run(4);
-    expect(f.hits.slice(0, 8).map((h) => h.note)).toEqual([34, 33, 33, 33, 34, 33, 33, 33]);
+    expect(f.hits.slice(0, 8).map((h) => h.velocity)).toEqual([
+      FIRST, OTHER, OTHER, OTHER, FIRST, OTHER, OTHER, OTHER,
+    ]);
   });
 
   it("schedules hits ahead of the clock", () => {
@@ -66,7 +73,7 @@ describe("LoopPlayer", () => {
     expect(f.hits).toHaveLength(3);
     f.player.setTempo(60);
     f.run(3);
-    expect(f.hits.slice(0, 5).map((h) => h.note)).toEqual([34, 33, 33, 33, 34]);
+    expect(f.hits.slice(0, 5).map((h) => h.velocity)).toEqual([FIRST, OTHER, OTHER, OTHER, FIRST]);
     const gaps = f.gaps();
     // Part of the third beat had already gone by at the old tempo.
     expect(gaps[2]).toBeGreaterThan(0.5);
@@ -101,7 +108,7 @@ describe("LoopPlayer", () => {
     f.run(2);
     expect(f.hits).toEqual([]);
     f.player.start();
-    expect(f.hits[0].note).toBe(34);
+    expect(f.hits[0].velocity).toBe(FIRST);
   });
 
   it("changes loop from its first beat", () => {

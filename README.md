@@ -36,7 +36,7 @@ panels share the key and the register. The instrument, the
 open panels, the key and the register are remembered between visits.
 
 The click track (#18) is the bar under the header: a metronome that plays
-behind whatever else you do, with a bell on the first of every four beats.
+behind whatever else you do, with the same click on every beat.
 Turn it on and off with Play/Stop and make it faster or slower with −/+ or the
 slider (40-240 BPM). It keeps going when you close panels, change instruments
 or switch to another window. The tempo and volume are remembered; the click

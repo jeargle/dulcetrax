@@ -12,10 +12,9 @@
 
 /** Drum name -> General MIDI percussion note. */
 export const DRUMS = Object.freeze({
-  // Made for metronomes. They are in GS and GM2 drum kits, and unlike the wood
-  // blocks they sit in the middle of the stereo field.
+  // Made for metronomes. It is in GS and GM2 drum kits, and unlike the wood
+  // blocks it sits in the middle of the stereo field.
   metronomeClick: 33,
-  metronomeBell: 34,
 });
 
 /** Pattern character -> MIDI velocity. */
@@ -30,8 +29,7 @@ export const LOOPS = Object.freeze([
     beatsPerMeasure: 4,
     stepsPerBeat: 4,
     pattern: {
-      metronomeBell: "X...............",
-      metronomeClick: "....X...X...X...",
+      metronomeClick: "X...X...X...X...",
     },
   },
 ]);
