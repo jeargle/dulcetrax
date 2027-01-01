@@ -18,6 +18,7 @@ function fakes() {
     soundBankManager: { addSoundBank: vi.fn(async () => {}) },
     connect: vi.fn(),
     programChange: (...args) => calls.push(["programChange", ...args]),
+    controllerChange: (...args) => calls.push(["controllerChange", ...args]),
     noteOn: (...args) => calls.push(["noteOn", ...args]),
     noteOff: (...args) => calls.push(["noteOff", ...args]),
   };
@@ -53,7 +54,7 @@ describe("Synth", () => {
     f.synth.setProgram(48);
     expect(f.calls).toEqual([]);
     await f.synth.load();
-    expect(f.calls).toEqual([["programChange", 0, 48]]);
+    expect(f.calls).toContainEqual(["programChange", 0, 48]);
   });
 
   it("changes program immediately once loaded", async () => {
@@ -140,5 +141,33 @@ describe("Synth", () => {
     expect(f.synth.isLoaded).toBe(false);
     await f.synth.load();
     expect(f.synth.isLoaded).toBe(true);
+  });
+
+  it("plays drums on the percussion channel at a given time", async () => {
+    expect(f.synth.drumHit(76, 90, 1.5)).toBe(false);
+    await f.synth.load();
+    f.calls.length = 0;
+    expect(f.synth.drumHit(76, 90, 1.5)).toBe(true);
+    expect(f.calls).toEqual([
+      ["noteOn", 9, 76, 90, { time: 1.5 }],
+      ["noteOff", 9, 76, { time: 1.55 }],
+    ]);
+  });
+
+  it("leaves drums alone when releasing all notes", async () => {
+    await f.synth.load();
+    f.synth.noteOn(60);
+    f.synth.drumHit(76, 90, 1.5);
+    f.calls.length = 0;
+    f.synth.allNotesOff();
+    expect(f.calls).toEqual([["noteOff", 0, 60]]);
+  });
+
+  it("applies a drum volume chosen before or after loading", async () => {
+    f.synth.setDrumVolume(64);
+    await f.synth.load();
+    expect(f.calls).toContainEqual(["controllerChange", 9, 7, 64]);
+    f.synth.setDrumVolume(20);
+    expect(f.calls.at(-1)).toEqual(["controllerChange", 9, 7, 20]);
   });
 });

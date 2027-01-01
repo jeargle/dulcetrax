@@ -9,6 +9,11 @@
 import { WorkletSynthesizer } from "spessasynth_lib";
 
 const CHANNEL = 0;
+// General MIDI plays percussion on channel 10, which is 9 counting from 0.
+const DRUM_CHANNEL = 9;
+const VOLUME_CONTROLLER = 7;
+// Drums ring out by themselves, so a hit is released almost at once.
+const DRUM_HIT_SECONDS = 0.05;
 export const DEFAULT_VELOCITY = 100;
 
 export class Synth {
@@ -36,6 +41,7 @@ export class Synth {
     this.context = null;
     this.synthesizer = null;
     this.program = 0;
+    this.drumVolume = 100;
     /** MIDI note -> how many holders are holding it. */
     this.sounding = new Map();
     this.loading = null;
@@ -72,6 +78,7 @@ export class Synth {
     await synthesizer.isReady;
     synthesizer.connect(context.destination);
     synthesizer.programChange(CHANNEL, this.program);
+    synthesizer.controllerChange(DRUM_CHANNEL, VOLUME_CONTROLLER, this.drumVolume);
 
     this.context = context;
     this.synthesizer = synthesizer;
@@ -83,6 +90,11 @@ export class Synth {
       throw new Error(`Could not load sound bank (${response.status} ${this.soundBankUrl})`);
     }
     return response.arrayBuffer();
+  }
+
+  /** The audio clock, in seconds. It stands still while audio is suspended. */
+  get currentTime() {
+    return this.context?.currentTime ?? 0;
   }
 
   /** Resume audio after a user gesture. Browsers block sound until one. */
@@ -142,7 +154,24 @@ export class Synth {
     for (const note of notes) this.noteOff(note);
   }
 
-  /** Release everything that is sounding. */
+  /**
+   * Hit a drum (a General MIDI percussion note) at a time on the audio clock.
+   * Hits are not held notes: allNotesOff() does not touch them.
+   */
+  drumHit(note, velocity = DEFAULT_VELOCITY, time = this.currentTime) {
+    if (!this.synthesizer) return false;
+    this.synthesizer.noteOn(DRUM_CHANNEL, note, velocity, { time });
+    this.synthesizer.noteOff(DRUM_CHANNEL, note, { time: time + DRUM_HIT_SECONDS });
+    return true;
+  }
+
+  /** Set the volume of the drums, 0-127, apart from the instrument's. */
+  setDrumVolume(volume) {
+    this.drumVolume = volume;
+    this.synthesizer?.controllerChange(DRUM_CHANNEL, VOLUME_CONTROLLER, volume);
+  }
+
+  /** Release every held note. Drums are not held, so they play on. */
   allNotesOff() {
     if (!this.synthesizer) return;
     for (const note of this.sounding.keys()) this.synthesizer.noteOff(CHANNEL, note);

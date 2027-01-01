@@ -5,6 +5,9 @@ import { createInstrumentPicker } from "./ui/instrumentPicker.js";
 import { createPanels } from "./ui/panels.js";
 import { createTriadPanel } from "./ui/triadPanel.js";
 import { createHexatonicPanel } from "./ui/hexatonicPanel.js";
+import { createTransport } from "./ui/transport.js";
+import { LoopPlayer, clampTempo } from "./loopPlayer.js";
+import { DEFAULT_LOOP } from "./loops.js";
 import { createKeyboard, stepVelocity } from "./keyboard.js";
 import {
   KEYS,
@@ -22,6 +25,7 @@ import "./style.css";
 const STORAGE_KEY = "dulcetrax.instrument";
 const PANELS_KEY = "dulcetrax.panels";
 const TRIADS_KEY = "dulcetrax.triads";
+const LOOP_KEY = "dulcetrax.loop";
 
 function readJson(key, fallback) {
   try {
@@ -52,6 +56,43 @@ createInstrumentPicker(document.getElementById("instruments"), {
     synth.setProgram(selected.program);
     localStorage.setItem(STORAGE_KEY, selected.id);
     if (synth.isLoaded) setStatus(`Playing ${selected.name}`);
+  },
+});
+
+// The click track (#18). It plays behind everything else: closing panels or
+// leaving the window does not stop it. The tempo and volume are remembered,
+// but it is always off when the page opens.
+const savedLoop = readJson(LOOP_KEY, {});
+const loopState = {
+  tempo: clampTempo(savedLoop.tempo),
+  volume: Number.isFinite(savedLoop.volume) ? Math.min(100, Math.max(0, savedLoop.volume)) : 100,
+};
+const saveLoop = () => localStorage.setItem(LOOP_KEY, JSON.stringify(loopState));
+const applyDrumVolume = () => synth.setDrumVolume(Math.round((loopState.volume / 100) * 127));
+applyDrumVolume();
+
+const loopPlayer = new LoopPlayer({
+  loop: DEFAULT_LOOP,
+  tempo: loopState.tempo,
+  now: () => synth.currentTime,
+  hit: (note, loudness, time) => synth.drumHit(note, loudness, time),
+});
+
+const transport = createTransport(document.getElementById("transport"), {
+  ...loopState,
+  onPlay(playing) {
+    if (playing) loopPlayer.start();
+    else loopPlayer.stop();
+  },
+  onTempo(tempo) {
+    loopState.tempo = tempo;
+    loopPlayer.setTempo(tempo);
+    saveLoop();
+  },
+  onVolume(volume) {
+    loopState.volume = volume;
+    applyDrumVolume();
+    saveLoop();
   },
 });
 
@@ -205,7 +246,10 @@ window.addEventListener("blur", () => {
 
 setStatus("Loading sounds…");
 synth.load().then(
-  () => setStatus(`Playing ${instrument.name}`),
+  () => {
+    setStatus(`Playing ${instrument.name}`);
+    transport.enable();
+  },
   (error) => {
     console.error(error);
     setStatus(`Could not load sounds: ${error.message}`);
@@ -213,4 +257,4 @@ synth.load().then(
 );
 
 // Handy for poking at the synth from the browser console.
-window.dulcetrax = { synth };
+window.dulcetrax = { synth, loopPlayer };

@@ -244,6 +244,54 @@ button:focus-visible {
   font-size: 0.7rem;
 }
 
+/* The click track bar (#18), always visible under the header. */
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.transport-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.transport input[type="range"] {
+  width: 9rem;
+  accent-color: var(--accent);
+}
+
+.transport-play {
+  min-width: 6rem;
+}
+
+.transport-play:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.transport-play.is-playing {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.transport-tempo {
+  min-width: 4.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.transport-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 kbd {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8em;
