@@ -35,12 +35,19 @@ Its chords are in root position and it has only a register selector. The
 panels share the key and the register. The instrument, the
 open panels, the key and the register are remembered between visits.
 
-The click track (#18) is the bar under the header: a metronome that plays
-behind whatever else you do, with the same click on every beat.
-Turn it on and off with Play/Stop and make it faster or slower with −/+ or the
-slider (40-240 BPM). It keeps going when you close panels, change instruments
-or switch to another window. The tempo and volume are remembered; the click
-itself is always off when the page opens.
+The bar under the header plays a beat behind whatever else you do. It starts
+as a click track (#18), a metronome with the same click on every beat. Turn it
+on and off with Play/Stop and make it faster or slower with −/+ or the slider
+(40-240 BPM). It keeps going when you close panels, change instruments or
+switch to another window.
+
+The "Drum loops" panel (#19) swaps the click for one of nine drum loops, each
+marked with its time signature and number of measures: rock, four on the
+floor, funk, hip-hop, shuffle, bossa nova, waltz, jazz waltz and slow blues.
+One loop is selected at a time. If the beat is playing, the new loop comes in
+at the next bar line, at the same tempo; in 6/8 the tempo counts dotted
+quarters. The loop, tempo and volume are remembered; the beat itself is always
+off when the page opens.
 
 You can also play from the computer keyboard, laid out like Ableton Live's
 Computer MIDI Keyboard. The home row `A`–`'` plays the white keys from C and
@@ -59,8 +66,10 @@ layout is the same on non-QWERTY keyboards.
   `noteOn`/`noteOff`, `chordOn`/`chordOff` and `setProgram` with MIDI numbers.
   `drumHit` plays percussion on its own channel.
 - `src/instruments.js`: the instrument list (General MIDI programs).
-- `src/loops.js`: drum loops as plain data. The click track is a one-measure
-  loop.
+- `src/loops.js`: the drum loops as plain data, with the click track as a
+  one-measure loop. Add a loop by adding an entry to `LOOPS`: each drum gets a
+  string with one character per step (`X` accent, `x` normal, `o` soft, `.`
+  rest). The tests check that it fills its measures.
 - `src/loopPlayer.js`: plays a loop by scheduling its hits on the audio clock.
   `tickWorker.js` is its timer, in a Web Worker so that background tabs keep
   time.
@@ -71,7 +80,8 @@ layout is the same on non-QWERTY keyboards.
   new GUI by adding an `{ id, title, create(body) }` entry in `main.js`.
   `triadPanel.js` draws both triad panels (#2 and #15) from a chord list in
   `theory.js`; `hexatonicPanel.js` draws the hexatonic cycles (#4).
-  `transport.js` is the click track bar (#18).
+  `transport.js` is the bar that plays the beat (#18) and `loopPanel.js` the
+  list of drum loops (#19).
   `controls.js` and `chordHolds.js` hold what they share. `hold.js` turns a button into a
   key that sounds while it is held down.
 

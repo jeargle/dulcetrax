@@ -7,7 +7,8 @@ import { createTriadPanel } from "./ui/triadPanel.js";
 import { createHexatonicPanel } from "./ui/hexatonicPanel.js";
 import { createTransport } from "./ui/transport.js";
 import { LoopPlayer, clampTempo } from "./loopPlayer.js";
-import { DEFAULT_LOOP } from "./loops.js";
+import { LOOPS, DEFAULT_LOOP, findLoop } from "./loops.js";
+import { createLoopPanel } from "./ui/loopPanel.js";
 import { createKeyboard, stepVelocity } from "./keyboard.js";
 import {
   KEYS,
@@ -59,11 +60,12 @@ createInstrumentPicker(document.getElementById("instruments"), {
   },
 });
 
-// The click track (#18). It plays behind everything else: closing panels or
-// leaving the window does not stop it. The tempo and volume are remembered,
-// but it is always off when the page opens.
+// The click track (#18) and drum loops (#19). The beat plays behind everything
+// else: closing panels or leaving the window does not stop it. The loop, tempo
+// and volume are remembered, but the beat is always off when the page opens.
 const savedLoop = readJson(LOOP_KEY, {});
 const loopState = {
+  id: (findLoop(savedLoop.id) ?? DEFAULT_LOOP).id,
   tempo: clampTempo(savedLoop.tempo),
   volume: Number.isFinite(savedLoop.volume) ? Math.min(100, Math.max(0, savedLoop.volume)) : 100,
 };
@@ -72,14 +74,16 @@ const applyDrumVolume = () => synth.setDrumVolume(Math.round((loopState.volume /
 applyDrumVolume();
 
 const loopPlayer = new LoopPlayer({
-  loop: DEFAULT_LOOP,
+  loop: findLoop(loopState.id),
   tempo: loopState.tempo,
   now: () => synth.currentTime,
   hit: (note, loudness, time) => synth.drumHit(note, loudness, time),
 });
 
 const transport = createTransport(document.getElementById("transport"), {
-  ...loopState,
+  loop: findLoop(loopState.id),
+  tempo: loopState.tempo,
+  volume: loopState.volume,
   onPlay(playing) {
     if (playing) loopPlayer.start();
     else loopPlayer.stop();
@@ -187,6 +191,20 @@ const panels = createPanels({
         onRegisterChange: setRegister,
       });
     },
+  }, {
+    id: "loops",
+    title: "Drum loops",
+    create: (body) =>
+      createLoopPanel(body, {
+        loops: LOOPS,
+        selectedId: loopState.id,
+        onSelect(loop) {
+          loopState.id = loop.id;
+          loopPlayer.setLoop(loop);
+          transport.setLoop(loop);
+          saveLoop();
+        },
+      }),
   }),
   onChange(openIds) {
     // A panel closed mid-chord must not leave notes ringing.

@@ -44,6 +44,7 @@ export class LoopPlayer {
   #nextTime = 0; // when it plays, on the audio clock
   #lastTime = null; // when the step before it played, if there was one
   #stopTimer = null;
+  #nextLoop = null; // takes over at the next bar line
 
   /**
    * @param {object} options
@@ -82,6 +83,7 @@ export class LoopPlayer {
   stop() {
     this.#stopTimer?.();
     this.#stopTimer = null;
+    if (this.#nextLoop) this.#switchTo(this.#nextLoop);
   }
 
   /** Change the tempo at once, keeping the place in the loop. */
@@ -90,11 +92,21 @@ export class LoopPlayer {
     if (this.#lastTime !== null) this.#nextTime = this.#lastTime + this.#stepLength;
   }
 
-  /** Change the loop. If playing, the new one comes in from its first beat. */
+  /** Change the loop. If playing, the new one starts at the next bar line. */
   setLoop(loop) {
+    if (!this.isPlaying) this.#switchTo(loop);
+    else this.#nextLoop = loop === this.loop ? null : loop;
+  }
+
+  #switchTo(loop) {
     this.#steps = loopSteps(loop);
     this.loop = loop;
     this.#step = 0;
+    this.#nextLoop = null;
+  }
+
+  get #atBarLine() {
+    return this.#step % (this.loop.beatsPerMeasure * this.loop.stepsPerBeat) === 0;
   }
 
   /** Seconds from one step to the next. */
@@ -105,6 +117,7 @@ export class LoopPlayer {
   #schedule() {
     const now = this.now();
     while (this.#nextTime < now + LOOKAHEAD) {
+      if (this.#nextLoop && this.#atBarLine) this.#switchTo(this.#nextLoop);
       // After a stall, keep counting but don't play the missed hits in a bunch.
       if (this.#nextTime >= now - MAX_LATE) {
         for (const { note, velocity } of this.#steps[this.#step]) {
