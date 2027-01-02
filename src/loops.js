@@ -19,13 +19,13 @@ export const DRUMS = Object.freeze({
   // blocks it sits in the middle of the stereo field.
   metronomeClick: 33,
   kick: 36,
-  rim: 37,
   snare: 38,
   clap: 39,
   closedHat: 42,
   pedalHat: 44,
   openHat: 46,
   ride: 51,
+  claves: 75,
 });
 
 /** Pattern character -> MIDI velocity. */
@@ -124,7 +124,7 @@ export const LOOPS = Object.freeze([
     stepsPerBeat: 4,
     pattern: {
       closedHat: "x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.",
-      rim: "X.....x.....x...|....x.....x.....",
+      claves: "X.....x.....x...|....x.....x.....",
       kick: "x.....o.x.....o.|x.....o.x.....o.",
     },
   },
