@@ -244,7 +244,42 @@ button:focus-visible {
   font-size: 0.7rem;
 }
 
-/* The click track bar (#18), always visible under the header. */
+/* Drum loops panel (#19). */
+.loop-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.loop-choice,
+.transport-loop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.loop-choice[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.loop-name {
+  font-weight: 600;
+}
+
+.loop-details {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.loop-choice[aria-pressed="true"] .loop-details {
+  color: inherit;
+}
+
+/* The drum loop bar (#18), always visible under the header. */
 .transport {
   display: flex;
   flex-wrap: wrap;
@@ -252,6 +287,11 @@ button:focus-visible {
   gap: 0.5rem 1.25rem;
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--border);
+}
+
+/* Wide enough for the longest name, so the controls stay put. */
+.transport-loop {
+  min-width: 9rem;
 }
 
 .transport-group {

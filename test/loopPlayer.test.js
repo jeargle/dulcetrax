@@ -111,13 +111,56 @@ describe("LoopPlayer", () => {
     expect(f.hits[0].velocity).toBe(FIRST);
   });
 
-  it("changes loop from its first beat", () => {
+  // A waltz on another drum, with a different grid.
+  const WALTZ = {
+    ...DEFAULT_LOOP,
+    id: "waltz-test",
+    timeSignature: [3, 4],
+    beatsPerMeasure: 3,
+    stepsPerBeat: 3,
+    pattern: { kick: "X..x..x.." },
+  };
+
+  it("changes loop at the next bar line, without a gap", () => {
+    f.player.start();
+    f.run(0.7); // in the second beat
+    f.player.setLoop(WALTZ);
+    f.run(4);
+    expect(f.hits.slice(0, 8).map((h) => h.note)).toEqual([33, 33, 33, 33, 36, 36, 36, 36]);
+    expect(f.hits.slice(4, 8).map((h) => h.velocity)).toEqual([FIRST, OTHER, OTHER, FIRST]);
+    for (const gap of f.gaps()) expect(gap).toBeCloseTo(0.5, 6);
+  });
+
+  it("changes a longer loop at the end of any measure", () => {
+    const pattern = { metronomeClick: `${LOOP.pattern.metronomeClick}|................` };
+    f = fakePlayer({ tempo: 120, loop: { ...LOOP, measures: 2, pattern } });
     f.player.start();
     f.run(0.7);
+    f.player.setLoop(WALTZ);
+    f.run(2);
+    expect(f.hits[4]).toMatchObject({ note: 36 });
+    expect(f.hits[4].time).toBeCloseTo(f.hits[0].time + 2, 6);
+  });
+
+  it("keeps playing when the loop is changed back before the bar line", () => {
+    f.player.start();
+    f.run(0.7);
+    f.player.setLoop(WALTZ);
+    f.player.setLoop(LOOP);
+    f.run(4);
+    expect(new Set(f.hits.map((h) => h.note))).toEqual(new Set([33]));
+  });
+
+  it("uses a loop chosen while stopped or just before stopping", () => {
+    f.player.setLoop(WALTZ);
+    f.player.start();
+    expect(f.hits[0].note).toBe(36);
+    f.run(0.7);
+    f.player.setLoop(LOOP);
+    f.player.stop();
     f.hits.length = 0;
-    f.player.setLoop({ ...DEFAULT_LOOP, pattern: { metronomeClick: "xx.............." } });
-    f.run(0.4);
-    expect(f.hits.map((h) => h.note)).toEqual([33, 33]);
+    f.player.start();
+    expect(f.hits[0]).toMatchObject({ note: 33, velocity: FIRST });
   });
 });
 
